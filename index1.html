@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kampüs Kafe - Gelişmiş Otomasyon Sistemi</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; margin: 0; padding: 0; }
+        body { background-color: #f7f3ee; color: #4a3b32; padding: 25px; transition: all 0.3s ease; }
+        
+        header { 
+            text-align: center; padding: 20px 30px; 
+            background: linear-gradient(135deg, #231913 0%, #3d2b20 100%); color: white; 
+            border-radius: 12px; margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 10px 25px rgba(35, 25, 19, 0.15);
+        }
+        
+        .container { display: grid; grid-template-columns: 2fr 1fr; gap: 25px; max-width: 1400px; margin: 0 auto; }
+        .panel { 
+            background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 18px rgba(74, 59, 50, 0.05); 
+            margin-bottom: 20px; overflow: hidden; word-wrap: break-word; border: 1px solid #eae3da;
+        }
+        h2 { margin-bottom: 18px; border-bottom: 2px solid #f7f3ee; padding-bottom: 10px; color: #231913; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+        
+        #loginEkran { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #f7f3ee; display: flex; justify-content: center; align-items: center; z-index: 9999; }
+        .login-wrapper { display: flex; width: 850px; height: 500px; background: white; border-radius: 20px; overflow: hidden; box-shadow: 0 25px 60px rgba(35, 25, 19, 0.15); }
+        .login-sol { flex: 1.1; background: linear-gradient(rgba(35, 25, 19, 0.85), rgba(35, 25, 19, 0.95)), url('https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&q=80&w=600') center/cover; color: white; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 40px; text-align: center; }
+        .login-sol h1 { font-size: 36px; font-weight: 800; letter-spacing: -1px; }
+        .login-sag { flex: 1; padding: 40px; display: flex; flex-direction: column; justify-content: center; }
+        .login-sag h2 { border: none; margin-bottom: 5px; font-size: 24px; font-weight: 700; color: #231913; }
+        .login-sag p.alt-baslik { font-size: 13px; color: #a18a7a; margin-bottom: 25px; }
+
+        .salon-duzeni { display: flex; gap: 20px; margin-bottom: 20px; }
+        .masa-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; flex: 3; }
+        .masa-kart { padding: 15px; border-radius: 10px; text-align: center; font-weight: bold; font-size: 14px; cursor: pointer; transition: all 0.2s; border: 2px solid transparent; background: #e8f5e9; color: #2e7d32; }
+        .masa-kart.dolu { background: #ffebee; color: #c62828; }
+        .masa-kart.aktif { border-color: #231913; transform: scale(1.02); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        .masa-tutar { display: block; font-size: 11px; font-weight: normal; margin-top: 4px; opacity: 0.8; }
+
+        .al-gotur-alani { flex: 1; display: flex; }
+        .al-gotur-btn { width: 100%; border-radius: 10px; text-align: center; font-weight: bold; font-size: 15px; cursor: pointer; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 5px; transition: all 0.2s; border: 2px solid transparent; background: #e3f2fd; color: #1565c0; }
+        .al-gotur-btn.dolu { background: #fff3e0; color: #ef6c00; }
+        .al-gotur-btn.aktif { border-color: #231913; transform: scale(1.02); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+
+        .ust-filtreler { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; gap: 15px; flex-wrap: wrap; }
+        .kategori-bar { display: flex; gap: 8px; flex-wrap: wrap; }
+        .kat-btn { background: #f7f3ee; color: #7a6658; border: none; padding: 8px 16px; border-radius: 30px; cursor: pointer; font-weight: 600; font-size: 13px; transition: all 0.2s ease; }
+        .kat-btn.aktif, .kat-btn:hover { background: #8c6239; color: white; box-shadow: 0 4px 12px rgba(140, 98, 57, 0.2); }
+
+        .urun-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 18px; }
+        .urun-kart { border: 1px solid #f7f3ee; border-radius: 10px; overflow: hidden; background: #fff; position: relative; box-shadow: 0 2px 8px rgba(0,0,0,0.02); transition: all 0.2s; display: flex; flex-direction: column; }
+        .urun-kart:hover { transform: translateY(-5px); box-shadow: 0 12px 20px rgba(74, 59, 50, 0.1); border-color: #d1c7bd; }
+        
+        .urun-gorsel { width: 100%; height: 130px; object-fit: cover; background-color: #f7f3ee; }
+        .urun-detay-alani { padding: 15px; flex-grow: 1; display: flex; flex-direction: column; justify-content: space-between; }
+        
+        .kat-etiket { position: absolute; top: 8px; right: 8px; font-size: 10px; background: rgba(247, 243, 238, 0.9); padding: 4px 10px; border-radius: 20px; color: #7a6658; font-weight: 600; backdrop-filter: blur(2px); }
+        .fiyat { color: #8c6239; font-weight: 700; font-size: 18px; margin: 8px 0; }
+        .stok-etiket { font-size: 13px; color: #7a6658; margin-bottom: 10px; font-weight: 500; }
+        
+        .type-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; color: white; margin-right: 5px; }
+        .badge-table { background-color: #ef4444; }
+        .badge-takeout { background-color: #1565c0; }
+
+        .form-grup { display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; align-items: center; }
+        input, select { padding: 12px 14px; border: 1px solid #d1c7bd; border-radius: 8px; flex: 1; min-width: 130px; font-size: 13px; background-color: #f7f3ee; transition: all 0.2s; color: #4a3b32; }
+        input:focus, select:focus { outline: none; border-color: #8c6239; background-color: #fff; box-shadow: 0 0 0 3px rgba(140, 98, 57, 0.15); }
+        
+        button { background: #5c4033; color: white; border: none; padding: 10px 18px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13px; transition: all 0.2s; }
+        button:hover { background: #3d2b20; transform: translateY(-1px); }
+        
+        .btn-danger { background: #ef4444; }
+        .btn-danger:hover { background: #dc2626; }
+        .btn-success { background: #8c6239; }
+        .btn-success:hover { background: #6d4a2a; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; table-layout: fixed; }
+        th, td { padding: 12px 10px; text-align: left; border-bottom: 1px solid #f7f3ee; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        th { background-color: #f7f3ee; color: #7a6658; font-weight: 700; text-transform: uppercase; font-size: 11px; letter-spacing: 0.5px; }
+        
+        .toplam-alan { margin-top: 15px; text-align: right; font-size: 18px; font-weight: 700; color: #231913; border-top: 2px dashed #eae3da; padding-top: 12px; }
+        
+        #faturaLoglari { max-height: 250px; overflow-y: auto; font-size: 12px; line-height: 1.8; padding: 5px; }
+        .fatura-satir { padding: 8px; border-bottom: 1px solid #eae3da; display: flex; align-items: center; justify-content: space-between; }
+        
+        .badge { padding: 5px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; color: white; text-transform: uppercase; }
+        .bg-admin { background-color: #ef4444; }
+        .bg-personel { background-color: #5c4033; }
+
+        .urun-not-input { width: 100%; margin-bottom: 10px; padding: 6px 10px; font-size: 11px; border: 1px solid #eae3da; border-radius: 6px; background-color: #faf8f5; text-align: center; }
+        .odeme-secim-alani { display: flex; gap: 10px; margin-top: 15px; }
+        .odeme-btn { flex: 1; padding: 10px; border: 2px solid #d1c7bd; border-radius: 8px; background: white; color: #7a6658; font-weight: bold; cursor: pointer; font-size: 12px; transition: all 0.2s; }
+        .odeme-btn.secili { background: #8c6239; color: white; border-color: #8c6239; }
+        .sepet-notu { display: block; font-size: 11px; color: #8c6239; font-style: italic; margin-top: 2px; }
+
+        .ogrenci-indirim-alani { background: #edf7ed; border: 1px solid #c3e6cb; border-radius: 8px; padding: 12px; margin-top: 15px; display: flex; justify-content: space-between; align-items: center; }
+        .indirim-btn { background: #2e7d32; font-size: 11px; padding: 6px 12px; border-radius: 6px; }
+        .indirim-btn.aktif-indirim { background: #d32f2f; }
+        .indirim-bilgi { font-size: 12px; color: #1e4620; font-weight: 600; }
+
+        #faturaModal { 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(0,0,0,0.5); display: none; justify-content: center; align-items: center; z-index: 10000; 
+        }
+        .fis-konteyner { 
+            background: white; width: 350px; padding: 25px; border-radius: 4px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3); font-family: 'Courier New', Courier, monospace; color: #000;
+        }
+        .fis-header { text-align: center; border-bottom: 1px dashed #000; padding-bottom: 15px; margin-bottom: 15px; }
+        .fis-header h3 { font-size: 20px; font-weight: bold; text-transform: uppercase; }
+        .fis-satir { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 5px; }
+        .fis-toplam { border-top: 1px dashed #000; margin-top: 15px; padding-top: 10px; font-size: 16px; font-weight: bold; display: flex; justify-content: space-between; }
+
+        .toast-bildirim {
+            position: fixed; top: 20px; right: 20px; background: #231913; color: white;
+            padding: 14px 24px; border-radius: 8px; box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            z-index: 10005; font-size: 13px; display: none; font-weight: 600;
+            animation: toastAnimIn 0.3s ease;
+        }
+        @keyframes toastAnimIn { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        .dashboard-container { display: flex; gap: 15px; margin-bottom: 20px; }
+        .dashboard-kart { flex: 1; padding: 15px; border-radius: 8px; text-align: center; color: white; }
+        
+        .btn-sepet-sil { background: none; color: #ef4444; border: none; padding: 0; cursor: pointer; font-size: 12px; font-weight: normal; transition: none; }
+        .btn-sepet-sil:hover { background: none; transform: scale(1.1); }
+
+        @media print {
+            body * { visibility: hidden; }
+            #faturaModal, #faturaModal * { visibility: visible; }
+            #faturaModal { position: absolute; left: 0; top: 0; width: 100%; background: none; }
+            .fis-butonlar { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="loginEkran">
+    <div class="login-wrapper">
+        <div class="login-sol">
+            <div style="font-size: 55px; margin-bottom: 15px;">☕</div>
+            <h1>Kampüs Kafe</h1>
+        </div>
+        <div class="login-sag">
+            <h2>Sistem Girişi</h2>
+            <p class="alt-baslik">Lütfen çalışmak istediğiniz yetki rolünü seçin.</p>
+            <div style="margin-bottom: 20px;">
+                <label style="font-size: 12px; font-weight: 700; color: #7a6658; display: block; margin-bottom: 5px;">Kullanıcı Rolü</label>
+                <select id="girisRolü" style="width:100%; margin-bottom:18px; padding:12px; background: #fff;">
+                    <option value="Personel">💼 Personel Girişi (Şifre: 1111)</option>
+                    <option value="Admin">🔑 Yönetici/Admin Girişi (Şifre: 0000)</option>
+                </select>
+                <label style="font-size: 12px; font-weight: 700; color: #7a6658; display: block; margin-bottom: 5px;">Erişim Şifresi (4 Haneli)</label>
+                <input type="password" id="sifreInput" placeholder="••••" maxlength="4" style="width:100%; text-align:center; font-size:18px; padding:12px; letter-spacing: 4px; background: #fff;">
+            </div>
+            <button onclick="sistemeGirisYap()" style="width: 100%; background: #231913; padding: 14px; font-size: 15px; border-radius: 8px;">Oturum Aç</button>
+            <p id="loginHata" style="color:#ef4444; font-size:13px; margin-top:15px; display:none; font-weight: 600; text-align: center;">❌ Hatalı erişim şifresi girildi!</p>
+        </div>
+    </div>
+</div>
+
+<div id="faturaModal">
+    <div class="fis-konteyner" id="yazdirilacakAlan">
+        <div class="fis-header">
+            <h3>KAMPÜS KAFE</h3>
+            <p style="font-size: 11px; margin-top: 5px;">Üniversite Yerleşkesi, Merkez</p>
+            <p id="fisTarihSaat" style="font-size: 11px; margin-top: 3px;"></p>
+            <p id="fisNo" style="font-size: 11px; font-weight: bold;"></p>
+            <p id="fisTurEtiket" style="font-size: 12px; margin-top: 5px; font-weight: bold; background: #000; color: #fff; display: inline-block; padding: 2px 8px;"></p>
+        </div>
+        <div id="fisUrunlerGövde"></div>
+        <div class="fis-toplam">
+            <span>TOPLAM:</span>
+            <span id="fisToplamTutar">0.00 TL</span>
+        </div>
+        <div style="text-align: center; margin-top: 20px; font-size: 11px; border-top: 1px dashed #000; padding-top: 10px;">
+            <p id="fisOdemeTuru"></p>
+            <p style="margin-top: 10px; font-weight: bold;">Yine Bekleriz!</p>
+        </div>
+        <div class="fis-butonlar" style="margin-top: 25px; display: flex; gap: 10px;">
+            <button onclick="window.print()" style="flex: 1; background: #231913; color: white; padding: 10px; font-family: sans-serif; font-size: 12px; border-radius: 4px;">🖨️ Yazdır</button>
+            <button onclick="faturaKapat()" style="flex: 1; background: #ef4444; color: white; padding: 10px; font-family: sans-serif; font-size: 12px; border-radius: 4px;">❌ Kapat</button>
+        </div>
+    </div>
+</div>
+
+<header>
+    <div style="text-align: left;">
+        <h1 style="font-size:24px; letter-spacing: -0.5px;">Kampüs Kafe</h1>
+        <p style="font-size:13px; opacity:0.8; margin-top: 4px;">Aktif Oturum: <span id="aktifKullaniciEtiket" class="badge">Giriş Yok</span></p>
+    </div>
+    <div style="display: flex; gap: 10px; align-items: center;">
+        <button onclick="sistemdenCikisYap()" style="background:#ef4444; font-size:12px; padding:8px 16px; border-radius: 20px;">Oturumu Kapat</button>
+    </div>
+</header>
+
+<div class="panel" style="max-width: 1400px; margin: 0 auto 25px auto;">
+    <h2>🪑 Salon & Sipariş Türü Yönetimi</h2>
+    <div class="salon-duzeni">
+        <div class="masa-grid" id="masaKonteyner"></div>
+        <div class="al-gotur-alani">
+            <div id="alGoturButonu" class="al-gotur-btn" onclick="alGoturSecisYap()">
+                <span>🛍️ Al-Götür Sipariş</span>
+                <span id="alGoturTutar" style="font-size: 12px; font-weight: normal; opacity: 0.9;">Boş</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <div class="left-col">
+        <div class="panel">
+            <div class="ust-filtreler">
+                <div class="kategori-bar">
+                    <button class="kat-btn aktif" onclick="kategoriFiltrele('hepsi', this)">Hepsi</button>
+                    <button class="kat-btn" onclick="kategoriFiltrele('Sıcak İçecek', this)">☕ Sıcak</button>
+                    <button class="kat-btn" onclick="kategoriFiltrele('Soğuk İçecek', this)">🥤 Soğuk</button>
+                    <button class="kat-btn" onclick="kategoriFiltrele('Tatlı', this)">🍰 Tatlılar</button>
+                    <button class="kat-btn" onclick="kategoriFiltrele('Atıştırmalık', this)">🍿 Atıştırmalıklar</button>
+                </div>
+                <input type="text" id="aramaCubugu" oninput="aramaYap(this.value)" placeholder="Menüde canlı ara..." style="max-width: 250px; background-color: #fff;">
+            </div>
+            <div class="urun-grid" id="urunKatalogu"></div>
+        </div>
+
+        <div class="panel" id="adminPaneliAlani" style="border-top: 4px solid #ef4444;">
+            <h2>⚙️ Yönetici Paneli - Ürün Ekleme & Raporlama</h2>
+            <div class="dashboard-container">
+                <div class="dashboard-kart" style="background: #2e7d32;">
+                    <span style="font-size: 11px; display: block; opacity: 0.9;">Toplam Günlük Ciro</span>
+                    <strong id="dbCiro" style="font-size: 18px;">0.00 TL</strong>
+                </div>
+                <div class="dashboard-kart" style="background: #1565c0;">
+                    <span style="font-size: 11px; display: block; opacity: 0.9;">Tamamlanan Fiş</span>
+                    <strong id="dbFisAdet" style="font-size: 18px;">0 Adet</strong>
+                </div>
+            </div>
+            <div class="form-grup">
+                <input type="text" id="yeniUrunAdi" placeholder="Ürün Adı">
+                <select id="yeniUrunKategori">
+                    <option value="Sıcak İçecek">Sıcak İçecek</option>
+                    <option value="Soğuk İçecek">Soğuk İçecek</option>
+                    <option value="Tatlı">Tatlı</option>
+                    <option value="Atıştırmalık">Atıştırmalık</option>
+                </select>
+                <input type="number" id="yeniUrunStok" placeholder="Stok Adedi">
+                <input type="number" step="0.01" id="yeniUrunFiyat" placeholder="Fiyat (TL)">
+                <input type="text" id="yeniUrunResim" placeholder="Resim URL (İsteğe Bağlı)">
+                <button onclick="urunEkle()" class="btn-danger">Sisteme Kaydet</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="right-col">
+        <div class="panel" style="border-left: 5px solid #8c6239;">
+            <h2 id="sepetBaslik">🛒 Sipariş (Masa Seçilmedi)</h2>
+            <table id="sepetTablosu">
+                <thead>
+                    <tr><th style="width:45%;">Ürün</th><th style="width:20%;">Adet</th><th style="width:20%;">Tutar</th><th style="width:15%;">Sil</th></tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+            
+            <div class="ogrenci-indirim-alani">
+                <div class="indirim-bilgi">
+                    <span>🎓 Kampüs İndirimi:</span>
+                    <span id="indirimDurumEtiket" style="color: #2e7d32; display:block; font-size:11px;">Uygulanmadı (%0)</span>
+                </div>
+                <button id="indirimButonu" class="indirim-btn" onclick="ogrenciIndirimiToggel()">%10 İndirim Yap</button>
+            </div>
+
+            <div style="margin-top: 15px;">
+                <label style="font-size: 12px; font-weight: 600; color: #7a6658;">💳 Ödeme Yöntemi Seçin:</label>
+                <div class="odeme-secim-alani">
+                    <button id="odemeNakit" class="odeme-btn secili" onclick="odemeTuruSec('Nakit')">💵 Nakit</button>
+                    <button id="odemeKart" class="odeme-btn" onclick="odemeTuruSec('Kredi Kartı')">💳 Kart</button>
+                </div>
+            </div>
+
+            <div class="toplam-alan">Toplam: <span id="toplamTutar">0.00</span> TL</div>
+            <button onclick="siparisiTamamla()" class="btn-success" style="margin-top: 15px; width: 100%; padding: 12px; font-size: 14px;">Siparişi Tamamla (Ödeme Al)</button>
+        </div>
+
+        <div class="panel">
+            <h2>📦 Gerçek Zamanlı Genel Stok</h2>
+            <table id="stokTablosu">
+                <thead>
+                    <tr><th style="width:50%;">Ürün Adı</th><th style="width:25%;">Stok</th><th style="width:25%;">İşlem</th></tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <div class="panel" style="background: #fffbeb; border-left: 5px solid #f59e0b;">
+            <h2>🧾 Fatura Günlüğü</h2>
+            <div id="faturaLoglari"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+const varsayilanUrunler = [
+    { id: 101, adi: "Türk Kahvesi", kategori: "Sıcak İçecek", stok: 50, fiyat: 150.00, resim: "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&q=80&w=300" },
+    { id: 102, adi: "Ice Latte", kategori: "Soğuk İçecek", stok: 50, fiyat: 165.00, resim: "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&q=80&w=300" },
+    { id: 103, adi: "Magnolia", kategori: "Tatlı", stok: 50, fiyat: 170.00, resim: "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&q=80&w=300" },
+    { id: 104, adi: "Kruvasan", kategori: "Atıştırmalık", stok: 50, fiyat: 100.00, resim: "https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&q=80&w=300" }
+];
+
+let urunler = JSON.parse(localStorage.getItem("kafe_urunler"));
+if (!urunler) {
+    urunler = varsayilanUrunler;
+    localStorage.setItem("kafe_urunler", JSON.stringify(urunler));
+}
+
+let masalar = JSON.parse(localStorage.getItem("kafe_masalar"));
+if (!masalar) {
+    masalar = {};
+    for(let i = 1; i <= 8; i++) {
+        masalar[i] = { sepet: [], indirimAktif: false, odemeTuru: "Nakit" };
+    }
+    masalar["alGotur"] = { sepet: [], indirimAktif: false, odemeTuru: "Nakit" };
+    localStorage.setItem("kafe_masalar", JSON.stringify(masalar));
+}
+
+let siparisler = JSON.parse(localStorage.getItem("kafe_siparisler")) || [];
+let toplamCiro = parseFloat(localStorage.getItem("kafe_ciro")) || 0;
+let toplamFisSayisi = parseInt(localStorage.getItem("kafe_fisSayisi")) || 0;
+
+let seciliMasa = 1;
+let mevcutKullaniciRolü = "Belirlenmedi";
+let seciliKategori = "hepsi";
+let aramaMetni = "";
+
+function hafizayaKaydet() {
+    localStorage.setItem("kafe_urunler", JSON.stringify(urunler));
+    localStorage.setItem("kafe_masalar", JSON.stringify(masalar));
+    localStorage.setItem("kafe_siparisler", JSON.stringify(siparisler));
+    localStorage.setItem("kafe_ciro", toplamCiro.toString());
+    localStorage.setItem("kafe_fisSayisi", toplamFisSayisi.toString());
+}
+
+function bildirimGoster(mesaj) {
+    let toast = document.getElementById("toastKutusu");
+    if(!toast) {
+        toast = document.createElement("div");
+        toast.id = "toastKutusu";
+        toast.className = "toast-bildirim";
+        document.body.appendChild(toast);
+    }
+    toast.innerText = mesaj;
+    toast.style.display = "block";
+    setTimeout(() => { toast.style.display = "none"; }, 2500);
+}
+
+window.addEventListener('keydown', function(e) {
+    if (e.key === "Escape") {
+        faturaKapat();
+    }
+});
+
+function salonuYenile() {
+    const konteyner = document.getElementById("masaKonteyner");
+    konteyner.innerHTML = "";
+    
+    for(let i = 1; i <= 8; i++) {
+        let mSepet = masalar[i].sepet;
+        let isDolu = mSepet.length > 0;
+        let mToplam = 0;
+        mSepet.forEach(item => mToplam += item.tutar);
+        if(masalar[i].indirimAktif) mToplam *= 0.9;
+
+        let durumClass = isDolu ? "masa-kart dolu" : "masa-kart";
+        if(seciliMasa === i) durumClass += " aktif";
+
+        konteyner.innerHTML += `
+            <div class="${durumClass}" onclick="masayaGecisYap(${i})">
+                Masa ${i}
+                <span class="masa-tutar">${isDolu ? mToplam.toFixed(2) + ' TL' : 'Boş'}</span>
+            </div>
+        `;
+    }
+
+    const agBtn = document.getElementById("alGoturButonu");
+    const agTxt = document.getElementById("alGoturTutar");
+    let agSepet = masalar["alGotur"].sepet;
+    let agToplam = 0;
+    agSepet.forEach(item => agToplam += item.tutar);
+    if(masalar["alGotur"].indirimAktif) agToplam *= 0.9;
+
+    agBtn.className = "al-gotur-btn";
+    if(agSepet.length > 0) agBtn.classList.add("dolu");
+    if(seciliMasa === "alGotur") agBtn.classList.add("aktif");
+    agTxt.innerText = agSepet.length > 0 ? agToplam.toFixed(2) + " TL" : "Boş";
+}
+
+function masayaGecisYap(id) {
+    seciliMasa = id;
+    document.getElementById("sepetBaslik").innerText = `🛒 Masa Siparişi (Masa ${id})`;
+    arayuzAyarla();
+}
+
+function alGoturSecisYap() {
+    seciliMasa = "alGotur";
+    document.getElementById("sepetBaslik").innerText = `🛍️ Al-Götür Sipariş`;
+    arayuzAyarla();
+}
+
+function arayuzAyarla() {
+    const btn = document.getElementById("indirimButonu");
+    const etiket = document.getElementById("indirimDurumEtiket");
+    
+    if(masalar[seciliMasa].indirimAktif) {
+        btn.innerText = "İndirimi Kaldır";
+        btn.classList.add("aktif-indirim");
+        etiket.innerText = "Aktif (%10 İndirimli)";
+        etiket.style.color = "#d32f2f";
+    } else {
+        btn.innerText = "%10 İndirim Yap";
+        btn.classList.remove("aktif-indirim");
+        etiket.innerText = "Uygulanmadı (%0)";
+        etiket.style.color = "#2e7d32";
+    }
+    
+    odemeTuruSec(masalar[seciliMasa].odemeTuru);
+    sepetiListele();
+    salonuYenile();
+}
+
+function sistemeGirisYap() {
+    const rol = document.getElementById("girisRolü").value;
+    const sifre = document.getElementById("sifreInput").value;
+    if ((rol === "Admin" && sifre === "0000") || (rol === "Personel" && sifre === "1111")) {
+        mevcutKullaniciRolü = rol;
+        document.getElementById("loginEkran").style.display = "none";
+        document.getElementById("sifreInput").value = "";
+        document.getElementById("loginHata").style.display = "none";
+        document.getElementById("aktifKullaniciEtiket").innerText = rol;
+        document.getElementById("aktifKullaniciEtiket").className = rol === "Admin" ? "badge bg-admin" : "badge bg-personel";
+        document.getElementById("adminPaneliAlani").style.opacity = rol === "Personel" ? "0.4" : "1";
+        
+        salonuYenile();
+        masayaGecisYap(1);
+        sistemiGuncelle();
+        bildirimGoster(`🔓 Oturum Açıldı: Rol [${rol}]`);
+    } else {
+        document.getElementById("loginHata").style.display = "block";
+    }
+}
+
+function sistemdenCikisYap() { 
+    document.getElementById("loginEkran").style.display = "flex"; 
+    bildirimGoster("🔒 Oturum Güvenli Şekilde Kapatıldı.");
+}
+
+function aramaYap(deger) { aramaMetni = deger.toLowerCase().trim(); sistemiGuncelle(); }
+function kategoriFiltrele(kategoriAd, buton) {
+    seciliKategori = kategoriAd;
+    document.querySelectorAll('.kat-btn').forEach(btn => btn.classList.remove('aktif'));
+    buton.classList.add('aktif');
+    sistemiGuncelle();
+}
+
+function odemeTuruSec(tur) {
+    masalar[seciliMasa].odemeTuru = tur;
+    hafizayaKaydet();
+    document.getElementById("odemeNakit").classList.remove("secili");
+    document.getElementById("odemeKart").classList.remove("secili");
+    if(tur === "Nakit") document.getElementById("odemeNakit").classList.add("secili");
+    else document.getElementById("odemeKart").classList.add("secili");
+}
+
+function ogrenciIndirimiToggel() {
+    if(masalar[seciliMasa].sepet.length === 0) { 
+        bildirimGoster("⚠️ Boş sepete indirim uygulanamaz!"); 
+        return; 
+    }
+    masalar[seciliMasa].indirimAktif = !masalar[seciliMasa].indirimAktif;
+    hafizayaKaydet();
+    arayuzAyarla();
+    bildirimGoster(masalar[seciliMasa].indirimAktif ? "🎓 %10 Öğrenci İndirimi Tanımlandı" : "❌ İndirim Kaldırıldı");
+}
+
+function sistemiGuncelle() {
+    const catalog = document.getElementById("urunKatalogu");
+    const stokGovde = document.querySelector("#stokTablosu tbody");
+    catalog.innerHTML = "";
+    stokGovde.innerHTML = "";
+
+    urunler.forEach(urun => {
+        if ((seciliKategori === "hepsi" || urun.kategori === seciliKategori) && urun.adi.toLowerCase().includes(aramaMetni)) {
+            let resimSrc = urun.resim ? urun.resim : "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&q=80&w=300";
+            
+            catalog.innerHTML += `
+                <div class="urun-kart">
+                    <span class="kat-etiket">${urun.kategori}</span>
+                    <img src="${resimSrc}" class="urun-gorsel" alt="${urun.adi}">
+                    <div class="urun-detay-alani">
+                        <h3 style="font-size:15px; color:#231913;">${urun.adi}</h3>
+                        <div class="fiyat">${urun.fiyat.toFixed(2)} TL</div>
+                        <div class="stok-etiket">Stok: ${urun.stok}</div>
+                        <input type="text" id="not-${urun.id}" placeholder="İstek (örn: Şekerli)" class="urun-not-input">
+                        <button onclick="sepeteEkle(${urun.id})" style="width:100%; background:#231913;">Sepete Ekle</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        stokGovde.innerHTML += `
+            <tr>
+                <td style="font-weight:600; color:#231913;">${urun.adi}</td>
+                <td style="font-weight:bold; color:#8c6239">${urun.stok} ad.</td>
+                <td><button onclick="urunSil(${urun.id})" class="btn-danger" style="padding:4px 8px; font-size:11px; width:auto; border-radius:4px;">Sil</button></td>
+            </tr>
+        `;
+    });
+    faturaLoglariniListele();
+    document.getElementById("dbCiro").innerText = toplamCiro.toFixed(2) + " TL";
+    document.getElementById("dbFisAdet").innerText = toplamFisSayisi + " Adet";
+}
+
+function urunSil(id) {
+    if (mevcutKullaniciRolü !== "Admin") { 
+        bildirimGoster("🚫 Yetki Hatası: Ürün silme yetkisi sadece Admin rolündedir!"); 
+        return; 
+    }
+    if (confirm("Bu ürünü menüden tamamen silmek istediğinize emin misiniz?")) {
+        urunler = urunler.filter(u => u.id !== id);
+        hafizayaKaydet();
+        sistemiGuncelle();
+        bildirimGoster("🗑️ Ürün menüden kaldırıldı.");
+    }
+}
+
+function sepeteEkle(id) {
+    const urun = urunler.find(u => u.id === id);
+    if (urun.stok <= 0) { 
+        bildirimGoster(`❌ Hata: ${urun.adi} stokta kalmadı!`); 
+        return; 
+    }
+
+    const notInput = document.getElementById(`not-${id}`);
+    const urunNotu = notInput ? notInput.value.trim() : "";
+    urun.stok -= 1;
+
+    let mSepet = masalar[seciliMasa].sepet;
+    const sepetElemani = mSepet.find(s => s.id === id && s.not === urunNotu);
+    
+    if (sepetElemani) {
+        sepetElemani.adet += 1;
+        sepetElemani.tutar += urun.fiyat;
+    } else {
+        mSepet.push({ id: urun.id, adi: urun.adi, adet: 1, tutar: urun.fiyat, not: urunNotu });
+    }
+
+    if(notInput) notInput.value = "";
+    hafizayaKaydet();
+    sepetiListele();
+    salonuYenile();
+    sistemiGuncelle();
+    bildirimGoster(`🛒 ${urun.adi} sepete eklendi`);
+}
+
+function sepettenUrunCikar(id, notu) {
+    let mSepet = masalar[seciliMasa].sepet;
+    const sepetIndex = mSepet.findIndex(s => s.id === id && s.not === notu);
+    
+    if (sepetIndex !== -1) {
+        const urun = urunler.find(u => u.id === id);
+        if (urun) {
+            urun.stok += 1;
+        }
+        
+        if (mSepet[sepetIndex].adet > 1) {
+            mSepet[sepetIndex].adet -= 1;
+            mSepet[sepetIndex].tutar -= urun.fiyat;
+            bildirimGoster(`📉 ${urun.adi} adedi azaltıldı.`);
+        } else {
+            bildirimGoster(`🗑️ ${mSepet[sepetIndex].adi} sepetten çıkarıldı.`);
+            mSepet.splice(sepetIndex, 1);
+        }
+        
+        if(mSepet.length === 0) {
+            masalar[seciliMasa].indirimAktif = false;
+        }
+        
+        hafizayaKaydet();
+        arayuzAyarla();
+        sistemiGuncelle();
+    }
+}
+
+function sepetiListele() {
+    const sepetGovde = document.querySelector("#sepetTablosu tbody");
+    sepetGovde.innerHTML = "";
+    let toplam = 0;
+    
+    let mSepet = masalar[seciliMasa].sepet;
+    mSepet.forEach(item => {
+        const notDetay = item.not ? `<span class="sepet-notu">📝 ${item.not}</span>` : "";
+        sepetGovde.innerHTML += `
+            <tr>
+                <td style="font-weight:600; line-height: 1.3;">${item.adi}${notDetay}</td>
+                <td>${item.adet}x</td>
+                <td style="font-weight:600;">${item.tutar.toFixed(2)}</td>
+                <td><button class="btn-sepet-sil" onclick="sepettenUrunCikar(${item.id}, '${item.not}')">❌</button></td>
+            </tr>`;
+        toplam += item.tutar;
+    });
+
+    if (masalar[seciliMasa].indirimAktif) {
+        toplam *= 0.9;
+    }
+
+    document.getElementById("toplamTutar").innerText = toplam.toFixed(2);
+}
+
+function urunEkle() {
+    if (mevcutKullaniciRolü !== "Admin") { 
+        bildirimGoster("🚫 Yetki Hatası: Yeni ürün ekleme yetkisi sadece Admin rolündedir!"); 
+        return; 
+    }
+
+    const adi = document.getElementById("yeniUrunAdi").value.trim();
+    const kategori = document.getElementById("yeniUrunKategori").value;
+    const stok = parseInt(document.getElementById("yeniUrunStok").value);
+    const fiyat = parseFloat(document.getElementById("yeniUrunFiyat").value);
+    const resim = document.getElementById("yeniUrunResim").value.trim();
+
+    if (!adi || isNaN(stok) || isNaN(fiyat) || stok < 0 || fiyat <= 0) {
+        bildirimGoster("⚠️ Lütfen ürün bilgilerini eksiksiz ve doğru giriniz!");
+        return;
+    }
+
+    const yeniId = urunler.length > 0 ? Math.max(...urunler.map(u => u.id)) + 1 : 101;
+    urunler.push({ id: yeniId, adi, kategori, stok, fiyat, resim });
+    
+    document.getElementById("yeniUrunAdi").value = "";
+    document.getElementById("yeniUrunStok").value = "";
+    document.getElementById("yeniUrunFiyat").value = "";
+    document.getElementById("yeniUrunResim").value = "";
+
+    hafizayaKaydet();
+    sistemiGuncelle();
+    bildirimGoster(`✨ ${adi} başarıyla menüye eklendi.`);
+}
+
+function siparisiTamamla() {
+    let mSepet = masalar[seciliMasa].sepet;
+    if (mSepet.length === 0) {
+        bildirimGoster("⚠️ Sepetiniz boş! Ödeme almak için önce ürün eklemelisiniz.");
+        return;
+    }
+
+    let toplam = 0;
+    mSepet.forEach(item => toplam += item.tutar);
+    if (masalar[seciliMasa].indirimAktif) toplam *= 0.9;
+
+    toplamCiro += toplam;
+    toplamFisSayisi += 1;
+
+    const simdikiZaman = new Date();
+    const tarihSaatStr = simdikiZaman.toLocaleString('tr-TR');
+    const fisNoStr = "FİŞ-" + Math.floor(100000 + Math.random() * 900000);
+    const siparisTuru = seciliMasa === "alGotur" ? "AL-GÖTÜR" : `MASA ${seciliMasa}`;
+
+    const yeniFis = {
+        fisNo: fisNoStr,
+        tarih: tarihSaatStr,
+        tur: siparisTuru,
+        urunler: [...mSepet],
+        indirimliMi: masalar[seciliMasa].indirimAktif,
+        odemeTuru: masalar[seciliMasa].odemeTuru,
+        toplamTutar: toplam
+    };
+
+    siparisler.unshift(yeniFis);
+
+    document.getElementById("fisTarihSaat").innerText = "Tarih: " + tarihSaatStr;
+    document.getElementById("fisNo").innerText = "Fiş No: " + fisNoStr;
+    document.getElementById("fisTurEtiket").innerText = siparisTuru;
+    document.getElementById("fisOdemeTuru").innerText = `ÖDEME: ${masalar[seciliMasa].odemeTuru}`;
+    document.getElementById("fisToplamTutar").innerText = toplam.toFixed(2) + " TL";
+
+    const fisGövde = document.getElementById("fisUrunlerGövde");
+    fisGövde.innerHTML = "";
+    mSepet.forEach(item => {
+        const notEki = item.not ? ` (${item.not})` : "";
+        fisGövde.innerHTML += `
+            <div class="fis-satir">
+                <span>${item.adet}x ${item.adi}${notEki}</span>
+                <span>${item.tutar.toFixed(2)} TL</span>
+            </div>
+        `;
+    });
+    if (masalar[seciliMasa].indirimAktif) {
+        fisGövde.innerHTML += `
+            <div class="fis-satir" style="color: #000; font-style: italic;">
+                <span>%10 Kampüs İndirimi</span>
+                <span>-${(toplam / 0.9 * 0.1).toFixed(2)} TL</span>
+            </div>
+        `;
+    }
+
+    document.getElementById("faturaModal").style.display = "flex";
+
+    masalar[seciliMasa].sepet = [];
+    masalar[seciliMasa].indirimAktif = false;
+    masalar[seciliMasa].odemeTuru = "Nakit";
+
+    hafizayaKaydet();
+    arayuzAyarla();
+    sistemiGuncelle();
+    bildirimGoster("✅ Sipariş başarıyla tamamlandı ve faturalandırıldı.");
+}
+
+function faturaKapat() {
+    document.getElementById("faturaModal").style.display = "none";
+}
+
+function faturaLoglariniListele() {
+    const logAlani = document.getElementById("faturaLoglari");
+    logAlani.innerHTML = "";
+
+    if (siparisler.length === 0) {
+        logAlani.innerHTML = `<p style="text-align:center; color:#7a6658; font-style:italic; padding:10px;">Henüz tamamlanmış sipariş bulunmuyor.</p>`;
+        return;
+    }
+
+    siparisler.forEach(siparis => {
+        const typeBadge = siparis.tur.includes("AL-GÖTÜR") ? "badge-takeout" : "badge-table";
+        logAlani.innerHTML += `
+            <div class="fatura-satir">
+                <div>
+                    <span class="type-badge ${typeBadge}">${siparis.tur}</span>
+                    <strong>${siparis.toplamTutar.toFixed(2)} TL</strong> 
+                    <span style="color:#7a6658; font-size:11px; margin-left:5px;">(${siparis.odemeTuru})</span>
+                </div>
+                <div style="font-size:11px; color:#a18a7a;">${siparis.tarih.split(" ")[1]}</div>
+            </div>
+        `;
+    });
+}
+</script>
+</body>
+</html>
